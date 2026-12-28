@@ -87,11 +87,15 @@
             <nav class="flex items-center bg-surface-900 border border-zinc-800/80 p-1 rounded-xl">
                 <button id="nav-library-btn" onclick="switchView('library')" class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm flex items-center gap-1.5">
                     <i data-lucide="library" class="w-4 h-4"></i>
-                    <span class="hidden xs:inline">Biblioteca</span>
+                    <span class="hidden sm:inline">Biblioteca</span>
                 </button>
                 <button id="nav-sites-btn" onclick="switchView('sites')" class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5">
                     <i data-lucide="globe" class="w-4 h-4"></i>
-                    <span class="hidden xs:inline">Sitios</span>
+                    <span class="hidden sm:inline">Sitios</span>
+                </button>
+                <button id="nav-ai-btn" onclick="switchView('ai')" class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">IA</span>
                 </button>
             </nav>
 
@@ -285,6 +289,109 @@
         </section>
     </main>
 
+    <!-- ================= VISTA 3: RECOMENDADOR IA ================= -->
+    <main id="view-ai" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col gap-4">
+        <!-- Encabezado y resumen del contexto -->
+        <section class="bg-surface-900 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-violet-400"></i>
+                        Recomendador IA
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">
+                        Analiza tus lecturas, estrellas, reseñas y abandonados para recomendarte qué leer después.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="toggleAiSettings()" class="inline-flex items-center gap-1.5 bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-200 text-xs font-semibold px-3 py-2 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                        <span>API Key</span>
+                    </button>
+                    <button onclick="clearAiChat()" class="inline-flex items-center gap-1.5 bg-surface-800 hover:bg-rose-500/15 border border-zinc-700 hover:border-rose-500/30 text-zinc-300 hover:text-rose-300 text-xs font-semibold px-3 py-2 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Limpiar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resumen de lo que ve la IA -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                <span id="ai-key-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    Sin API key
+                </span>
+                <span id="ai-context-summary" class="text-zinc-400 px-2.5 py-1 rounded-lg bg-surface-950 border border-zinc-800">
+                    Cargando biblioteca...
+                </span>
+            </div>
+
+            <!-- Panel desplegable de configuración de API key -->
+            <div id="ai-settings-panel" class="hidden pt-3 mt-2 border-t border-zinc-800/80 space-y-3">
+                <p class="text-xs text-zinc-400 leading-relaxed">
+                    Tu clave de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Google AI Studio</a> <strong class="text-zinc-200">no se sube a GitHub</strong>: solo se guarda en tu navegador y, si activás la opción de abajo, en tu documento privado de Firestore.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="sm:col-span-2 relative">
+                        <input type="password" id="ai-api-key-input" placeholder="Pega tu Gemini API key (AIza...)" class="w-full bg-surface-950 border border-zinc-800 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer" title="Mostrar/Ocultar clave">
+                            <i id="ai-key-eye" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <select id="ai-model-select" class="bg-surface-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer">
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Rápido / Gratis)</option>
+                        <option value="gemini-3.6-flash">gemini-3.6-flash (Más capaz)</option>
+                        <option value="gemini-helium">gemini-helium (Gemini 4)</option>
+                    </select>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                    <input type="checkbox" id="ai-sync-key-checkbox" class="rounded border-zinc-700 bg-surface-950 text-indigo-600 focus:ring-indigo-500/40">
+                    <span>Sincronizar clave en mi cuenta privada de Firestore (solo legible por mí)</span>
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="saveAiSettings()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        Guardar configuración
+                    </button>
+                    <button type="button" onclick="removeAiKey()" class="inline-flex items-center gap-1.5 bg-surface-800 hover:bg-rose-500/20 border border-zinc-700 text-zinc-300 hover:text-rose-300 text-xs font-semibold px-3 py-2 rounded-xl transition-colors cursor-pointer">
+                        Borrar clave
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sugerencias rápidas -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="sendQuickPrompt('Recomiéndame 4 lecturas parecidas a mis mejor puntuadas (8 a 10). Explica por qué encajan con lo que opiné y evita las que ya tengo.')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0">
+                Parecido a mis favoritas
+            </button>
+            <button onclick="sendQuickPrompt('Recomiéndame 4 obras ya terminadas/completadas que encajen con mis gustos y eviten lo que no me gustó en mis abandonadas.')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0">
+                Obras terminadas
+            </button>
+            <button onclick="sendQuickPrompt('Mira mis lecturas en pausa o pendientes y dime cuáles debería retomar o empezar primero según mis mejor puntuadas.')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0">
+                ¿Qué retomo?
+            </button>
+            <button onclick="sendQuickPrompt('Sugiere 3 lecturas un poco distintas a lo que vengo leyendo, pero que igual respeten mis preferencias y lo que suelo puntuar alto.')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0">
+                Algo distinto
+            </button>
+        </div>
+
+        <!-- Contenedor del chat -->
+        <section class="flex-1 bg-surface-900 border border-zinc-800/80 rounded-2xl flex flex-col min-h-[420px] max-h-[65vh] overflow-hidden">
+            <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <!-- Mensaje de bienvenida renderizado por JS -->
+            </div>
+
+            <!-- Barra de entrada -->
+            <form id="ai-chat-form" class="border-t border-zinc-800/80 p-3 bg-surface-950/60 flex items-end gap-2">
+                <textarea id="ai-chat-input" rows="1" placeholder="Ej. Quiero un manhwa murim terminado donde el prota no mate sin motivo..." class="flex-1 bg-surface-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none max-h-32"></textarea>
+                <button type="submit" id="ai-send-btn" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all cursor-pointer shrink-0" title="Enviar">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </section>
+    </main>
+
     <!-- Footer con acceso rápido a Exportar/Importar -->
     <footer class="border-t border-zinc-900 py-5 px-4">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
@@ -434,7 +541,6 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <!-- COLUMNA IZQUIERDA -->
                     <div class="lg:col-span-4 space-y-4">
-                        <!-- Portada (Negro) -->
                         <div class="aspect-[2/3] w-44 sm:w-56 lg:w-full mx-auto rounded-2xl overflow-hidden bg-surface-950 border border-zinc-800 shadow-2xl">
                             <img id="detail-cover" class="w-full h-full object-cover" alt="Portada">
                             <div id="detail-cover-fallback" class="hidden w-full h-full flex flex-col items-center justify-center text-zinc-600 p-4 text-center bg-gradient-to-br from-surface-800 to-surface-950">
@@ -443,7 +549,6 @@
                             </div>
                         </div>
 
-                        <!-- Título y badges (Rojo) -->
                         <div class="bg-surface-950/70 border border-zinc-800/80 rounded-2xl p-4 space-y-3">
                             <h2 id="detail-title" class="text-xl sm:text-2xl font-bold text-white leading-tight"></h2>
                             <div id="detail-badges" class="flex flex-wrap gap-1.5"></div>
@@ -458,7 +563,6 @@
                             </a>
                         </div>
 
-                        <!-- Puntaje (Amarillo) -->
                         <div class="bg-surface-950/70 border border-zinc-800/80 rounded-2xl p-4 space-y-3">
                             <div class="flex items-center justify-between">
                                 <div>
@@ -478,7 +582,6 @@
                             </div>
                         </div>
 
-                        <!-- Acciones -->
                         <div class="grid grid-cols-2 gap-2">
                             <button onclick="editCurrentDetail()" class="inline-flex items-center justify-center gap-1.5 bg-surface-800 hover:bg-surface-700 border border-zinc-700/80 text-white text-sm font-semibold px-3 py-2.5 rounded-xl transition-colors cursor-pointer">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -493,7 +596,6 @@
 
                     <!-- COLUMNA DERECHA -->
                     <div class="lg:col-span-8 space-y-5 flex flex-col">
-                        <!-- Sinopsis + Reseña (Verde) -->
                         <div class="bg-surface-950/70 border border-zinc-800/80 rounded-2xl p-5 space-y-4">
                             <div>
                                 <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -511,7 +613,6 @@
                             </div>
                         </div>
 
-                        <!-- Capítulos (Azul) -->
                         <div class="bg-surface-950/70 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 flex flex-col space-y-4">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <h3 class="text-sm font-bold text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -601,7 +702,7 @@
         import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Credenciales exactas del proyecto TintaLog
+        // Credenciales públicas del proyecto cliente TintaLog
         const firebaseConfig = {
             apiKey: "AIzaSyCAnBME94YigfkI8oNrZekdoovXn11kYqI",
             authDomain: "tintalog-53364.firebaseapp.com",
@@ -636,6 +737,9 @@
         const LS_READINGS_KEY = 'tintalog_readings_v1';
         const LS_CUSTOM_GENRES_KEY = 'tintalog_custom_genres_v1';
         const LS_SITES_KEY = 'tintalog_sites_v1';
+        const LS_AI_KEY = 'tintalog_gemini_api_key_v1';
+        const LS_AI_MODEL = 'tintalog_gemini_model_v1';
+        const LS_AI_SYNC = 'tintalog_gemini_sync_v1';
 
         // ---- Estado en memoria ----
         let readings = [];
@@ -653,6 +757,13 @@
         let currentDetailId = null;
         let currentChapterPage = 0;
         let pendingDeleteAction = null;
+
+        // Estado IA
+        let aiApiKey = localStorage.getItem(LS_AI_KEY) || '';
+        let aiModel = localStorage.getItem(LS_AI_MODEL) || 'gemini-3.5-flash-lite';
+        let aiSyncKey = localStorage.getItem(LS_AI_SYNC) === 'true';
+        let aiChatHistory = [];
+        let aiBusy = false;
 
         // ---- Helpers ----
         function escapeHtml(str) {
@@ -711,7 +822,31 @@
             }
         }
 
-        // ---- Toast seguro para Lucide (sin mutar svg.className) ----
+        // Render Markdown seguro (negrita, cursiva, código y saltos de línea)
+        function renderSafeMarkdown(text) {
+            let safe = escapeHtml(text || '');
+            safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+            safe = safe.replace(/\*(.+?)\*/g, '<em class="text-zinc-200">$1</em>');
+            safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-surface-950 border border-zinc-800 text-indigo-300 text-xs">$1</code>');
+            const lines = safe.split('\n');
+            let html = '';
+            let inList = false;
+            for (const line of lines) {
+                const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+                if (bullet) {
+                    if (!inList) { html += '<ul class="list-disc pl-5 space-y-1 my-1.5">'; inList = true; }
+                    html += `<li>${bullet[1]}</li>`;
+                } else {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    if (line.trim() === '') html += '<div class="h-2"></div>';
+                    else html += `<p>${line}</p>`;
+                }
+            }
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        // ---- Toast seguro para Lucide ----
         let toastTimer = null;
         function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');
@@ -802,7 +937,6 @@
                 setSyncUI(user);
 
                 if (user) {
-                    // Verificar si hay datos locales previos para ofrecer subirlos
                     const localReadings = loadLS(LS_READINGS_KEY, []);
                     if (localReadings.length > 0) {
                         document.getElementById('local-sync-banner-text').textContent =
@@ -810,12 +944,12 @@
                         document.getElementById('local-sync-banner').classList.remove('hidden');
                     }
 
-                    // Listener en tiempo real: users/{uid}/readings
                     const readingsRef = collection(db, 'users', user.uid, 'readings');
                     unsubReadings = onSnapshot(readingsRef, (snap) => {
                         readings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         document.getElementById('loading-state').classList.add('hidden');
                         renderLibrary();
+                        updateAiContextUI();
                         if (currentDetailId && document.getElementById('detail-modal').classList.contains('flex')) {
                             const updated = readings.find(r => r.id === currentDetailId);
                             if (updated) refreshDetailHeaderAndStats(updated);
@@ -826,13 +960,20 @@
                         document.getElementById('loading-state').classList.add('hidden');
                     });
 
-                    // Listener en tiempo real: users/{uid}/meta/config
                     const metaRef = doc(db, 'users', user.uid, 'meta', 'config');
                     unsubMeta = onSnapshot(metaRef, (snap) => {
                         if (snap.exists()) {
                             const data = snap.data();
                             customGenres = Array.isArray(data.customGenres) ? data.customGenres : [];
                             sites = Array.isArray(data.sites) ? data.sites : [];
+                            if (data.geminiApiKey && !aiApiKey) {
+                                aiApiKey = data.geminiApiKey;
+                                localStorage.setItem(LS_AI_KEY, aiApiKey);
+                            }
+                            if (data.aiModel) {
+                                aiModel = data.aiModel;
+                                localStorage.setItem(LS_AI_MODEL, aiModel);
+                            }
                         } else {
                             customGenres = [];
                             sites = [];
@@ -840,12 +981,12 @@
                         renderGenreFilterOptions();
                         renderFormGenres();
                         renderSites();
+                        updateAiContextUI();
                     }, (err) => {
                         console.warn('Firestore meta error:', err);
                     });
 
                 } else {
-                    // Fallback offline / localStorage
                     readings = loadLS(LS_READINGS_KEY, []);
                     customGenres = loadLS(LS_CUSTOM_GENRES_KEY, []);
                     sites = loadLS(LS_SITES_KEY, []);
@@ -853,6 +994,7 @@
                     renderGenreFilterOptions();
                     renderLibrary();
                     renderSites();
+                    updateAiContextUI();
                 }
                 lucide.createIcons();
             });
@@ -939,27 +1081,42 @@
             currentView = view;
             const libView = document.getElementById('view-library');
             const sitesView = document.getElementById('view-sites');
+            const aiView = document.getElementById('view-ai');
             const libBtn = document.getElementById('nav-library-btn');
             const sitesBtn = document.getElementById('nav-sites-btn');
+            const aiBtn = document.getElementById('nav-ai-btn');
+
+            const activeCls = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm flex items-center gap-1.5';
+            const idleCls = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5';
+
+            libView.classList.add('hidden');
+            sitesView.classList.add('hidden');
+            aiView.classList.add('hidden');
+            libBtn.className = idleCls;
+            sitesBtn.className = idleCls;
+            aiBtn.className = idleCls;
 
             if (view === 'library') {
                 libView.classList.remove('hidden');
-                sitesView.classList.add('hidden');
-                libBtn.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm flex items-center gap-1.5';
-                sitesBtn.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5';
-            } else {
-                libView.classList.add('hidden');
+                libBtn.className = activeCls;
+            } else if (view === 'sites') {
                 sitesView.classList.remove('hidden');
-                sitesBtn.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm flex items-center gap-1.5';
-                libBtn.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5';
+                sitesBtn.className = activeCls;
                 renderSites();
+            } else {
+                aiView.classList.remove('hidden');
+                aiBtn.className = activeCls;
+                updateAiContextUI();
+                if (!aiApiKey) {
+                    document.getElementById('ai-settings-panel').classList.remove('hidden');
+                }
             }
             lucide.createIcons();
         };
 
         window.handleHeaderAdd = function() {
-            if (currentView === 'library') openFormModal();
-            else openSiteModal();
+            if (currentView === 'sites') openSiteModal();
+            else openFormModal();
         };
 
         // ---- Renderizado Biblioteca ----
@@ -1117,12 +1274,13 @@
             document.getElementById('selected-genres-count').textContent = `${formSelectedGenres.length} seleccionados`;
         }
 
-        async function saveMetaConfig() {
+        async function saveMetaConfig(extra = {}) {
             if (currentUser) {
                 try {
                     await setDoc(doc(db, 'users', currentUser.uid, 'meta', 'config'), {
                         customGenres,
-                        sites
+                        sites,
+                        ...extra
                     }, { merge: true });
                 } catch (err) {
                     console.error('Error guardando config:', err);
@@ -1299,6 +1457,7 @@
                     }
                     saveLS(LS_READINGS_KEY, readings);
                     renderLibrary();
+                    updateAiContextUI();
                 }
                 closeFormModal();
             } catch (err) {
@@ -1357,7 +1516,6 @@
 
             document.getElementById('detail-score').textContent = Number(item.score) > 0 ? item.score : '—';
 
-            // Promedio de capítulos
             const chMap = item.chapters || {};
             const scores = Object.values(chMap).map(c => Number(c?.score || 0)).filter(r => r > 0);
             const avgWrap = document.getElementById('detail-chap-avg-wrap');
@@ -1614,6 +1772,266 @@
             showToast('Sitio guardado');
         });
 
+        // ---- RECOMENDADOR IA (GEMINI API DIRECTO, CLAVE PRIVADA) ----
+        function updateAiContextUI() {
+            const badge = document.getElementById('ai-key-badge');
+            const summary = document.getElementById('ai-context-summary');
+            const keyInput = document.getElementById('ai-api-key-input');
+            const modelSel = document.getElementById('ai-model-select');
+            const syncCb = document.getElementById('ai-sync-key-checkbox');
+
+            if (keyInput && document.activeElement !== keyInput) keyInput.value = aiApiKey;
+            if (modelSel) modelSel.value = aiModel;
+            if (syncCb) syncCb.checked = aiSyncKey;
+
+            if (badge) {
+                if (aiApiKey) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-medium';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>API key lista (${escapeHtml(aiModel)})`;
+                } else {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 font-medium';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Sin API key`;
+                }
+            }
+
+            if (summary) {
+                const cComp = readings.filter(r => r.status === 'Completado').length;
+                const cRead = readings.filter(r => r.status === 'Leyendo').length;
+                const cDrop = readings.filter(r => r.status === 'Abandonado' || r.status === 'Cancelado').length;
+                const cPend = readings.filter(r => r.status === 'Pendiente' || r.status === 'En pausa').length;
+                summary.textContent = `Leyendo ${readings.length} obras: ${cComp} completadas · ${cRead} leyendo · ${cDrop} abandonadas/canceladas · ${cPend} pausadas/pendientes`;
+            }
+        }
+
+        window.toggleAiSettings = function() {
+            document.getElementById('ai-settings-panel').classList.toggle('hidden');
+        };
+
+        window.toggleApiKeyVisibility = function() {
+            const input = document.getElementById('ai-api-key-input');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+        };
+
+        window.saveAiSettings = async function() {
+            const key = document.getElementById('ai-api-key-input').value.trim();
+            const model = document.getElementById('ai-model-select').value;
+            const sync = document.getElementById('ai-sync-key-checkbox').checked;
+
+            aiApiKey = key;
+            aiModel = model;
+            aiSyncKey = sync;
+
+            if (aiApiKey) localStorage.setItem(LS_AI_KEY, aiApiKey);
+            else localStorage.removeItem(LS_AI_KEY);
+            localStorage.setItem(LS_AI_MODEL, aiModel);
+            localStorage.setItem(LS_AI_SYNC, String(aiSyncKey));
+
+            if (currentUser && sync) {
+                await saveMetaConfig({ geminiApiKey: aiApiKey, aiModel });
+            } else if (currentUser && !sync) {
+                await saveMetaConfig({ geminiApiKey: '', aiModel });
+            }
+
+            updateAiContextUI();
+            document.getElementById('ai-settings-panel').classList.add('hidden');
+            showToast(aiApiKey ? 'Configuración de IA guardada' : 'API key borrada');
+        };
+
+        window.removeAiKey = async function() {
+            aiApiKey = '';
+            localStorage.removeItem(LS_AI_KEY);
+            document.getElementById('ai-api-key-input').value = '';
+            if (currentUser) await saveMetaConfig({ geminiApiKey: '' });
+            updateAiContextUI();
+            showToast('API key eliminada', 'info');
+        };
+
+        function formatReadingForAI(item) {
+            const genres = Array.isArray(item.genres) && item.genres.length ? item.genres.join(', ') : 'sin géneros';
+            const scoreStr = Number(item.score) > 0 ? `${item.score}/10` : 'sin puntuar';
+            const chScores = Object.values(item.chapters || {}).map(c => Number(c?.score || 0)).filter(s => s > 0);
+            const chAvg = chScores.length ? `, promedio caps: ${(chScores.reduce((a, b) => a + b, 0) / chScores.length).toFixed(1)}/10` : '';
+            const prog = item.currentChapter ? `, progreso: ${item.currentChapter}` : '';
+            const rev = item.review ? ` | Opinión: "${item.review.slice(0, 220)}"` : '';
+            return `- ${item.title} [${item.type}] (${genres}) | Puntaje: ${scoreStr}${chAvg}${prog}${rev}`;
+        }
+
+        function buildLibrarySystemPrompt() {
+            const groups = {
+                'Completado': [],
+                'Leyendo': [],
+                'Abandonado': [],
+                'Cancelado': [],
+                'En pausa': [],
+                'Pendiente': []
+            };
+            readings.forEach(r => {
+                if (groups[r.status]) groups[r.status].push(r);
+                else groups['Pendiente'].push(r);
+            });
+
+            const sec = (title, list, compact = false) => {
+                if (!list.length) return `### ${title}\n(ninguna)`;
+                if (compact) return `### ${title}\n` + list.map(r => `- ${r.title} [${r.type}]`).join('\n');
+                return `### ${title}\n` + list.map(formatReadingForAI).join('\n');
+            };
+
+            return `Eres el asistente recomendador integrado en TintaLog, la biblioteca personal de lecturas del usuario.
+Responde siempre en español natural, directo y bien organizado.
+
+REGLAS ESTRICTAS:
+1. PROHIBIDO recomendar títulos que ya estén en cualquiera de las listas del usuario (salvo que te pregunte explícitamente qué retomar de sus pausadas/pendientes).
+2. Prioriza obras que encajen con los títulos mejor puntuados (8 a 10) y los comentarios positivos del usuario.
+3. Presta especial atención a las obras ABANDONADAS y a sus opiniones: evita recomendar historias que repitan esos mismos defectos.
+4. En cada recomendación indica brevemente: título, tipo (manhwa/manhua/manga/novela/etc.), estado de publicación aproximado si lo sabes con seguridad (si no estás seguro, dilo), y por qué encaja con los gustos del usuario.
+5. No inventes números de capítulo recientes ni fechas exactas de actualización.
+
+BIBLIOTECA ACTUAL DEL USUARIO (${readings.length} lecturas):
+${sec('COMPLETADAS', groups['Completado'])}
+
+${sec('LEYENDO ACTUALMENTE', groups['Leyendo'])}
+
+${sec('ABANDONADAS (evitar recomendar cosas parecidas a sus motivos)', groups['Abandonado'])}
+
+${sec('CANCELADAS', groups['Cancelado'])}
+
+${sec('EN PAUSA', groups['En pausa'])}
+
+${sec('PENDIENTES (ya anotadas, no repetir)', groups['Pendiente'], true)}`;
+        }
+
+        function renderAiChat() {
+            const box = document.getElementById('ai-chat-messages');
+            if (!box) return;
+            if (aiChatHistory.length === 0) {
+                box.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-surface-950/80 border border-zinc-800/80 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-zinc-300 leading-relaxed max-w-[90%]">
+                            <p>Ya tengo acceso a tu biblioteca de <strong class="text-white">TintaLog</strong>. Pregúntame qué leer según tus puntajes, tus reseñas, lo que terminaste o lo que abandonaste.</p>
+                            <p class="text-xs text-zinc-500 mt-2">Si es tu primera vez aquí, toca <strong class="text-zinc-300">API Key</strong> arriba para pegar tu clave gratuita de Google AI Studio.</p>
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            box.innerHTML = aiChatHistory.map(msg => {
+                if (msg.role === 'user') {
+                    return `
+                        <div class="flex justify-end">
+                            <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed max-w-[85%] shadow-sm">
+                                ${escapeHtml(msg.text)}
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-surface-950/80 border border-zinc-800/80 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-zinc-200 leading-relaxed max-w-[90%] space-y-1">
+                            ${renderSafeMarkdown(msg.text)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (aiBusy) {
+                box.innerHTML += `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400 flex items-center justify-center shrink-0">
+                            <div class="w-3.5 h-3.5 border-2 border-violet-400 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                        <div class="bg-surface-950/80 border border-zinc-800/80 rounded-2xl rounded-tl-sm px-4 py-3 text-xs text-zinc-400">
+                            Analizando tus lecturas y buscando recomendaciones...
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            box.scrollTop = box.scrollHeight;
+        }
+
+        window.clearAiChat = function() {
+            aiChatHistory = [];
+            renderAiChat();
+        };
+
+        window.sendQuickPrompt = function(text) {
+            document.getElementById('ai-chat-input').value = text;
+            sendAiMessage(text);
+        };
+
+        async function sendAiMessage(text) {
+            const prompt = String(text || '').trim();
+            if (!prompt || aiBusy) return;
+            if (!aiApiKey) {
+                document.getElementById('ai-settings-panel').classList.remove('hidden');
+                showToast('Pega primero tu Gemini API key en Configuración', 'info');
+                return;
+            }
+
+            aiChatHistory.push({ role: 'user', text: prompt });
+            document.getElementById('ai-chat-input').value = '';
+            aiBusy = true;
+            document.getElementById('ai-send-btn').disabled = true;
+            renderAiChat();
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiModel)}:generateContent?key=${encodeURIComponent(aiApiKey)}`;
+                const body = {
+                    systemInstruction: {
+                        parts: [{ text: buildLibrarySystemPrompt() }]
+                    },
+                    contents: aiChatHistory.map(m => ({
+                        role: m.role === 'user' ? 'user' : 'model',
+                        parts: [{ text: m.text }]
+                    }))
+                };
+
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    const errMsg = data?.error?.message || `Error HTTP ${res.status}`;
+                    aiChatHistory.push({ role: 'model', text: `No pude conectar con la IA: \`${errMsg}\`. Revisa tu API key o cambia el modelo en **API Key**.` });
+                } else {
+                    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No recibí respuesta del modelo.';
+                    aiChatHistory.push({ role: 'model', text: reply });
+                }
+            } catch (err) {
+                console.error('AI error:', err);
+                aiChatHistory.push({ role: 'model', text: 'Ocurrió un error de red al consultar Gemini. Revisa tu conexión e intenta de nuevo.' });
+            } finally {
+                aiBusy = false;
+                document.getElementById('ai-send-btn').disabled = false;
+                renderAiChat();
+            }
+        }
+
+        document.getElementById('ai-chat-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            sendAiMessage(document.getElementById('ai-chat-input').value);
+        });
+
+        document.getElementById('ai-chat-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendAiMessage(e.target.value);
+            }
+        });
+
         // ---- Exportar / Importar Respaldo (.json) ----
         window.exportBackupJson = function() {
             const data = {
@@ -1667,6 +2085,7 @@
                     saveLS(LS_SITES_KEY, sites);
                     renderLibrary();
                     renderSites();
+                    updateAiContextUI();
                 }
                 renderGenreFilterOptions();
                 showToast(`Respaldo importado (${impReadings.length} lecturas)`);
@@ -1694,6 +2113,7 @@
                     readings = readings.filter(i => i.id !== id);
                     saveLS(LS_READINGS_KEY, readings);
                     renderLibrary();
+                    updateAiContextUI();
                 }
                 closeDetailModal();
                 showToast('Lectura eliminada');
@@ -1761,6 +2181,7 @@
             populateStaticSelectors();
             renderRatingButtons();
             renderTypeChips();
+            renderAiChat();
             lucide.createIcons();
             initAuth();
         });
