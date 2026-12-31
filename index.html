@@ -766,7 +766,7 @@
         const BASE_GENRES = [
             'Acción', 'Aventura', 'Comedia', 'Drama', 'Fantasía', 'Ciencia Ficción',
             'Romance', 'Misterio', 'Terror', 'Thriller', 'Slice of Life', 'Deportes',
-            'Sobrenatural', 'Psicológico', 'Histórico', 'Artes Marciales', 'Isekai'
+            'Sobrenatural', 'Psicológico', 'Histórico', 'Artes Marciales', 'Isekai', '+18'
         ];
         const CHAPTER_PAGE_SIZE = 50;
 
@@ -817,6 +817,15 @@
                 .replace(/[\u0300-\u036f]/g, '')
                 .replace(/\s+/g, ' ')
                 .trim();
+        }
+
+        function isAdultTag(tag) {
+            const t = normalizeTitle(tag);
+            return t === '+18' || t === '18+' || t === 'nsfw';
+        }
+
+        function isAdultReading(item) {
+            return Array.isArray(item?.genres) && item.genres.some(isAdultTag);
         }
 
         function findDuplicateReading(title, ignoreId = '') {
@@ -1276,10 +1285,11 @@
 
         // ---- Renderizado Biblioteca ----
         function renderLibrary() {
-            const total = readings.length;
-            const reading = readings.filter(i => i.status === 'Leyendo').length;
-            const completed = readings.filter(i => i.status === 'Completado').length;
-            const rated = readings.filter(i => Number(i.score) > 0);
+            const publicReadings = readings.filter(i => !isAdultReading(i));
+            const total = publicReadings.length;
+            const reading = publicReadings.filter(i => i.status === 'Leyendo').length;
+            const completed = publicReadings.filter(i => i.status === 'Completado').length;
+            const rated = publicReadings.filter(i => Number(i.score) > 0);
             const avg = rated.length ? (rated.reduce((s, i) => s + Number(i.score), 0) / rated.length).toFixed(1) : '—';
 
             document.getElementById('stat-total').textContent = total;
@@ -1297,7 +1307,9 @@
             const genre = document.getElementById('filter-genre').value;
             const sort = document.getElementById('sort-select').value;
 
+            const showAdult = isAdultTag(genre);
             let list = readings.filter(item => {
+                if (!showAdult && isAdultReading(item)) return false;
                 if (currentTypeFilter !== 'Todos' && item.type !== currentTypeFilter) return false;
                 if (status !== 'Todos' && item.status !== status) return false;
                 if (genre !== 'Todos' && !(Array.isArray(item.genres) && item.genres.includes(genre))) return false;
